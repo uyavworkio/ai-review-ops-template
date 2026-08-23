@@ -1,0 +1,59 @@
+name: CI
+
+# 実行トリガー
+on:
+  # main 向けの Pull Request（作成・追加 push・reopen 時）に実行する
+  pull_request:
+    branches: [main]
+  # main への push（PR マージ後を含む）に実行する
+  push:
+    branches: [main]
+
+# 同時実行の制御
+concurrency:
+  # ワークフロー名 + ref（PR ごと / ブランチごと）でグループ化する
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # 同じ PR に新しい push があったら、実行中の古いジョブをキャンセルする
+  cancel-in-progress: true
+
+# 既定の権限を読み取りのみに絞る（不要な書き込み権限を持たせない）
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: lint / typecheck / test / build
+    runs-on: ubuntu-latest
+
+    steps:
+      # リポジトリのソースをチェックアウトする
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Node.js 20 をセットアップし、npm の依存キャッシュを有効化する
+      # cache: npm は package-lock.json のハッシュをキーにキャッシュする
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # package-lock.json どおりに依存を厳密インストールする（lock を書き換えない）
+      - name: Install dependencies
+        run: npm ci
+
+      # ESLint による静的解析
+      - name: Lint
+        run: npm run lint
+
+      # tsc --noEmit による型チェック
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Vitest による単体テスト（vitest run で単発実行）
+      - name: Test
+        run: npm test
+
+      # tsconfig.build.json を使ったビルド（成果物の生成確認）
+      - name: Build
+        run: npm run build
