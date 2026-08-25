@@ -72,6 +72,10 @@ function floorWithEpsilon(value: number): number {
   return Math.floor(Number(value.toFixed(10)));
 }
 
+function roundWithEpsilon(value: number): number {
+  return Math.round(Number(value.toFixed(10)));
+}
+
 /**
  * 明細の小計を計算する。
  *
@@ -127,7 +131,7 @@ export function calcShipping(subtotal: number, region: Region): number {
 }
 
 /**
- * 消費税額を計算する。端数は切り捨て。
+ * 消費税額を計算する。端数は四捨五入。
  *
  * @param rate 税率（0以上1以下の小数。例: 0.1）。
  * @throws {RangeError} 金額が非負整数でない場合、または税率が範囲外の場合。
@@ -137,7 +141,7 @@ export function calcTax(amount: number, rate: number): number {
   if (!Number.isFinite(rate) || rate < 0 || rate > 1) {
     throw new RangeError(`rate は0以上1以下である必要があります: ${rate}`);
   }
-  return floorWithEpsilon(amount * rate);
+  return roundWithEpsilon(amount * rate);
 }
 
 /**
